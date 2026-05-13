@@ -1,0 +1,35 @@
+# ============================================================
+# 共享配置 — 所有服务共享 (application-prod.yaml)
+# 此文件中的配置会被所有微服务加载
+# ============================================================
+
+spring:
+  datasource:
+    # 各服务如使用独立数据源，在各自配置中覆盖
+    druid:
+      stat-view-servlet:
+        enabled: true
+
+# 默认数据库连接（示例，各服务应覆盖）
+db:
+  host: mysql
+  port: 3306
+
+# Redis 共享配置
+redis:
+  host: redis
+  port: 6379
+  password: Gocom@123
+  timeout: 3000ms
+  lettuce:
+    pool:
+      max-active: 16
+      max-idle: 8
+      min-idle: 4
+
+# 日志
+logging:
+  level:
+    root: INFO
+    com.gocom: DEBUG
+    org.springframework.cloud.gateway: INFO

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wsl --status)",
+      "Bash(wsl -l -v)",
+      "Bash(wsl ls *)",
+      "Bash(wsl *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl ls *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl cat *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl docker *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl sudo *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl groups *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl bash *)",
+      "Bash(MSYS_NO_PATHCONV=1 wsl *)",
+      "Bash(ls /mnt/c/Users/sjw/Desktop/deploy/2.base_infrastructure/)",
+      "Read(//mnt/c/Users/sjw/Desktop/deploy/**)",
+      "WebSearch"
+    ]
+  }
+}

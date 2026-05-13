@@ -1,0 +1,53 @@
+# ============================================================
+# Gateway 网关服务 (imcp-gateway-prod.yaml)
+# ============================================================
+
+server:
+  port: 8081
+
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # ─── system-service ───
+        - id: system-service
+          uri: lb://imcp-system
+          predicates:
+            - Path=/api/system/**
+          filters:
+            - StripPrefix=1
+
+        # ─── trans-service ───
+        - id: trans-service
+          uri: lb://imcp-trans
+          predicates:
+            - Path=/api/trans/**
+          filters:
+            - StripPrefix=1
+
+        # ─── external-service ───
+        - id: external-service
+          uri: lb://imcp-external
+          predicates:
+            - Path=/api/external/**
+          filters:
+            - StripPrefix=1
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://gateway-service-01:8081/auth/oauth2/jwks
+
+# 跨域配置
+imcp:
+  gateway:
+    cors:
+      allowed-origins: "*"
+      allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+      allowed-headers: "*"
+      max-age: 3600

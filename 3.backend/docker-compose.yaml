@@ -1,0 +1,191 @@
+# ==================== 公共配置 ====================
+x-common: &common
+  restart: always
+  security_opt:
+    - no-new-privileges:true
+  ulimits:
+    nofile:
+      soft: 65536
+      hard: 65536
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "3"
+
+x-healthcheck: &healthcheck
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+
+# ==================== 服务定义 ====================
+services:
+
+  # ─────────────────────────────
+  # 网关（唯一入口）
+  # ─────────────────────────────
+  gateway-service:
+    image: gateway-service:2026.05
+    container_name: gateway-service-01
+    build:
+      context: ./build/gateway-service
+    env_file:
+      - ./env/spring.env
+    <<: *common
+    ports:
+      - "8081:8081"
+    networks:
+      - frontend
+      - backend
+    cpus: 4.0
+    mem_limit: 2g
+    mem_reservation: 1g
+    volumes:
+      - /logs/imcp/gateway-service:/app/logs/gateway-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      <<: *healthcheck
+
+  # ─────────────────────────────
+  # 系统服务
+  # ─────────────────────────────
+  system-service:
+    image: system-service:2026.05
+    container_name: system-service-01
+    build:
+      context: ./build/system-service
+    env_file:
+      - ./env/spring.env
+    <<: *common
+    expose:
+      - "8082"
+    networks:
+      - backend
+    cpus: 2.0
+    mem_limit: 2g
+    mem_reservation: 1g
+    volumes:
+      - /logs/imcp/system-service:/app/logs/system-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      <<: *healthcheck
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+
+  # ─────────────────────────────
+  # 物资配送服务
+  # ─────────────────────────────
+  trans-service:
+    image: trans-service:2026.05
+    container_name: trans-service-01
+    build:
+      context: ./build/trans-service
+    env_file:
+      - ./env/spring.env
+    <<: *common
+    expose:
+      - "8083"
+    networks:
+      - backend
+    cpus: 2.0
+    mem_limit: 2g
+    mem_reservation: 1g
+    volumes:
+      - /logs/imcp/trans-service:/app/logs/trans-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      <<: *healthcheck
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+
+  # ─────────────────────────────
+  # 外部接口服务
+  # ─────────────────────────────
+  external-service:
+    image: external-service:2026.05
+    container_name: external-service-01
+    build:
+      context: ./build/external-service
+    env_file:
+      - ./env/spring.env
+    <<: *common
+    expose:
+      - "8086"
+    networks:
+      - backend
+    cpus: 2.0
+    mem_limit: 2g
+    mem_reservation: 1g
+    volumes:
+      - /logs/imcp/external-service:/app/logs/external-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health || exit 1"]
+      <<: *healthcheck
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+
+  # ─────────────────────────────
+  # XXL-JOB 执行器
+  # ─────────────────────────────
+  xxl-job-exec-service:
+    image: xxl-job-exec-service:2026.05
+    container_name: xxl-job-exec-service-01
+    build:
+      context: ./build/xxl-job-exec-service
+    <<: *common
+    expose:
+      - "9989"
+      - "9999"
+    networks:
+      - backend
+    cpus: 1.5
+    mem_limit: 1g
+    mem_reservation: 512m
+    volumes:
+      - /logs/imcp/xxl-exec:/app/logs
+      - ./build/xxl-job-exec-service/config:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9989/actuator/health || exit 1"]
+      <<: *healthcheck
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+
+  # ─────────────────────────────
+  # XXL-JOB Admin
+  # ─────────────────────────────
+  xxl-job-admin-service:
+    image: xxl-job-admin-service:v2.3
+    container_name: xxl-job-admin-service-01
+    build:
+      context: ./build/xxl-job-admin-service
+    env_file:
+      - ./env/xxl-admin.env
+    <<: *common
+    ports:
+      - "9969:9969"
+    networks:
+      - backend
+    cpus: 1.5
+    mem_limit: 1g
+    mem_reservation: 512m
+    volumes:
+      - /logs/imcp/xxl-admin:/app/logs
+      - ./build/xxl-job-admin-service/config:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9969/actuator/health || exit 1"]
+      <<: *healthcheck
+
+# ==================== 网络 ====================
+networks:
+  frontend:
+    external: true
+    name: prod_frontend
+  backend:
+    external: true
+    name: prod_backend
